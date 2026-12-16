@@ -6,6 +6,48 @@ This repository contains projects, exercises, and practical assignments complete
 
 The main objective of these projects is to transform raw data into meaningful insights that can support business decisions.
 
+## 📁 Repository Structure
+
+```text
+Data-Analytics-Business-Intelligence/
+│
+├── README.md
+│
+├── MySQL/
+│   ├── Databases/
+│   ├── SQL_Queries/
+│   │   ├── Basic_Queries.sql
+│   │   ├── Aggregate_Functions.sql
+│   │   ├── Joins.sql
+│   │   ├── Subqueries.sql
+│   │   └── Window_Functions.sql
+│   └── README.md
+│
+├── Excel/
+│   ├── Datasets/
+│   ├── Data_Cleaning/
+│   ├── Formulas_and_Functions/
+│   ├── Pivot_Tables/
+│   ├── Charts_and_Visualization/
+│   └── README.md
+│
+├── Google_Sheets/
+│   ├── Datasets/
+│   ├── Data_Analysis/
+│   ├── Formulas_and_Functions/
+│   ├── Dashboards/
+│   └── README.md
+│
+└── Power_BI/
+    ├── Datasets/
+    ├── Power_Query/
+    ├── Data_Models/
+    ├── DAX/
+    ├── Dashboards/
+    │   ├── Dashboard_1.pbix
+    │   └── Screenshots/
+    └── README.md
+```
 ---
 
 ## 🛠️ Tools & Technologies
