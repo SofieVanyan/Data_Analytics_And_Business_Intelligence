@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Annual Balance Sheets Dashboard (2007–2025)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-card: #0f172a;
+      --bg-card-hover: #162038;
+      --border: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #22d3ee;
+      --accent-violet: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #111c36 0%, var(--bg-base) 55%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #f8fafc, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-group p {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    select, .btn-upload, .search-input {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    select:hover, select:focus, .search-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-upload {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(139, 92, 246, 0.18));
+      border-color: rgba(34, 211, 238, 0.4);
+      font-weight: 600;
+    }
+
+    .btn-upload:hover {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.28), rgba(139, 92, 246, 0.3));
+    }
+
+    input[type="file"] { display: none; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: #334155;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent-cyan));
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .delta-pos { color: var(--accent-emerald); font-weight: 600; }
+    .delta-neg { color: var(--accent-rose); font-weight: 600; }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .charts-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 290px;
+      width: 100%;
+    }
+
+    /* Clean Donut Metrics */
+    .donut-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .donut-canvas {
+      position: relative;
+      height: 210px;
+      width: 210px;
+    }
+
+    .donut-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .donut-stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .donut-stat span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .donut-stat strong {
+      font-size: 0.88rem;
+      color: var(--text-primary);
+    }
+
+    /* Table */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      min-width: 260px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 360px;
+      overflow-y: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+      text-align: left;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      background: #141e33;
+      z-index: 2;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    tbody tr:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(139, 92, 246, 0.14);
+      color: #c4b5fd;
+    }
+
+    @media (max-width: 1024px) {
+      .charts-grid, .charts-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          Annual Balance Sheets Analytics
+          <span class="badge" id="dataStatus">Sample Baseline • Load CSV for Full 8,664 Rows</span>
+        </h1>
+        <p>Macroeconomic asset, liability & net worth intelligence (2007.03 – 2025.03 Provisional)</p>
+      </div>
+
+      <div class="controls">
+        <select id="sectorSelect" aria-label="Institutional Sector"></select>
+        <select id="periodSelect" aria-label="Period"></select>
+        <label class="btn-upload" for="csvUpload">
+          📂 Load Full CSV
+        </label>
+        <input type="file" id="csvUpload" accept=".csv" />
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card" style="--card-accent: var(--accent-cyan);">
+        <div class="kpi-label">Total Assets (A000000)</div>
+        <div class="kpi-value" id="kpiAssets">—</div>
+        <div class="kpi-sub" id="kpiAssetsSub">Closing balance</div>
+      </div>
+      <div class="kpi-card" style="--card-accent: var(--accent-violet);">
+        <div class="kpi-label">Financial Assets (AFA0000)</div>
+        <div class="kpi-value" id="kpiFinAssets">—</div>
+        <div class="kpi-sub" id="kpiFinAssetsSub">Share of total</div>
+      </div>
+      <div class="kpi-card" style="--card-accent: var(--accent-amber);">
+        <div class="kpi-label">Non-Financial Assets (AN00000)</div>
+        <div class="kpi-value" id="kpiNonFin">—</div>
+        <div class="kpi-sub" id="kpiNonFinSub">Produced & non-produced</div>
+      </div>
+      <div class="kpi-card" style="--card-accent: var(--accent-rose);">
+        <div class="kpi-label">Financial Liabilities (AFL0000)</div>
+        <div class="kpi-value" id="kpiLiab">—</div>
+        <div class="kpi-sub" id="kpiLiabSub">Leverage ratio</div>
+      </div>
+      <div class="kpi-card" style="--card-accent: var(--accent-emerald);">
+        <div class="kpi-label">Closing Net Worth (B900000)</div>
+        <div class="kpi-value" id="kpiNetWorth">—</div>
+        <div class="kpi-sub" id="kpiNetWorthSub">Assets minus liabilities</div>
+      </div>
+    </section>
+
+    <!-- Main Charts Row -->
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Multi-Year Balance Sheet Trajectory</div>
+            <div class="card-subtitle" id="trendSubtitle">Historical trend across available periods</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Balance Sheet Composition</div>
+            <div class="card-subtitle" id="donutSubtitle">Selected sector & period</div>
+          </div>
+        </div>
+        <div class="donut-layout">
+          <div class="donut-canvas">
+            <canvas id="compositionChart"></canvas>
+          </div>
+          <div class="donut-stats">
+            <div class="donut-stat">
+              <span>Fin. Assets</span>
+              <strong id="statFinPct">—</strong>
+            </div>
+            <div class="donut-stat">
+              <span>Non-Fin.</span>
+              <strong id="statNonFinPct">—</strong>
+            </div>
+            <div class="donut-stat">
+              <span>Debt / Asset</span>
+              <strong id="statDebtPct">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Secondary Charts Row -->
+    <section class="charts-grid-2">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Asset Class Breakdown</div>
+            <div class="card-subtitle">Financial & non-financial sub-components</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="assetBreakdownChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top Institutional Sectors (Total Assets)</div>
+            <div class="card-subtitle">Excluding aggregate economy totals</div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sectorCompareChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Data Table -->
+    <section class="card">
+      <div class="table-toolbar">
+        <div>
+          <div class="card-title">Detailed Balance Sheet Line Items</div>
+          <div class="card-subtitle" id="tableCount">Showing records for selected filters</div>
+        </div>
+        <input
+          type="text"
+          id="tableSearch"
+          class="search-input"
+          placeholder="Search code or descriptor (e.g. loans, equity)..."
+        />
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Descriptor</th>
+              <th>Period</th>
+              <th>Sector</th>
+              <th style="text-align:right;">Value ($M)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Pre-loaded real summary snapshot from annual-balance-sheets-2007-2025-provisional.csv
+    const BASELINE_ROWS = [
+      // Total all sectors (2025.03)
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 8473738 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0000", Descriptor: "Financial assets Closing balance Total financial assets", Values: 5192945 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 5192945 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AN00000", Descriptor: "Capital Account Closing balances Total non-financial assets", Values: 3280793 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: 3280793 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0200", Descriptor: "Financial assets Closing balance currency and deposits", Values: 585517 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0300", Descriptor: "Financial assets Closing balance debt securities", Values: 622528 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0400", Descriptor: "Financial assets Closing balance loans", Values: 1067577 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0500", Descriptor: "Financial assets Closing balance equity and investment fund shares", Values: 2358786 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0600", Descriptor: "Financial assets Closing balance insurance, pension, and standardised guarantee schemes", Values: 188711 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0700", Descriptor: "Financial assets Closing balance financial derivatives", Values: 57616 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AFA0800", Descriptor: "Financial assets Closing balance other accounts receivable", Values: 302361 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AN10000", Descriptor: "Capital Account Closing balances Produced non-financial assets", Values: 1607003 },
+      { Period: "2025.03", Inst_sector: "Total all sectors", Asset_liability_code: "AN20000", Descriptor: "Capital Account Closing balances Non-produced non-financial assets", Values: 1673790 },
+
+      // Top 10 sectors in 2025.03
+      { Period: "2025.03", Inst_sector: "Households", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 2926711 },
+      { Period: "2025.03", Inst_sector: "Households", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 310089 },
+      { Period: "2025.03", Inst_sector: "Households", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: 2616621 },
+      { Period: "2025.03", Inst_sector: "Corporate business enterprises", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 1409899 },
+      { Period: "2025.03", Inst_sector: "Corporate business enterprises", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 1422840 },
+      { Period: "2025.03", Inst_sector: "Corporate business enterprises", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: -12942 },
+      { Period: "2025.03", Inst_sector: "Non-corporate business enterprises", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 957483 },
+      { Period: "2025.03", Inst_sector: "Non-corporate business enterprises", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 957483 },
+      { Period: "2025.03", Inst_sector: "Non-corporate business enterprises", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: 0 },
+      { Period: "2025.03", Inst_sector: "Registered banks", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 731326 },
+      { Period: "2025.03", Inst_sector: "Registered banks", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 744631 },
+      { Period: "2025.03", Inst_sector: "Registered banks", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: -13305 },
+      { Period: "2025.03", Inst_sector: "Rest of the world", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 648155 },
+      { Period: "2025.03", Inst_sector: "Rest of the world", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 433528 },
+      { Period: "2025.03", Inst_sector: "Rest of the world", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: 214627 },
+      { Period: "2025.03", Inst_sector: "Central government institutions excluding funded social insurance schemes", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 513167 },
+      { Period: "2025.03", Inst_sector: "Central government institutions excluding funded social insurance schemes", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 292364 },
+      { Period: "2025.03", Inst_sector: "Central government institutions excluding funded social insurance schemes", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: 220803 },
+      { Period: "2025.03", Inst_sector: "Captive financial institutions", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 354717 },
+      { Period: "2025.03", Inst_sector: "Captive financial institutions", Asset_liability_code: "AFL0000", Descriptor: "Financial liabilities Closing balance Total financial liabilities", Values: 360925 },
+      { Period: "2025.03", Inst_sector: "Captive financial institutions", Asset_liability_code: "B900000", Descriptor: "Closing balance net worth", Values: -6208 },
+      { Period: "2025.03", Inst_sector: "Investment funds", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 209087 },
+      { Period: "2025.03", Inst_sector: "Local government institutions", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 192343 },
+      { Period: "2025.03", Inst_sector: "Pension funds", Asset_liability_code: "A000000", Descriptor: "Closing balance total assets", Values: 166381 }
+    ];
+
+    let dataset = [...BASELINE_ROWS];
+    let charts = {};
+
+    const EXCLUDED_SECTORS = new Set([
+      "Total all sectors",
+      "Total economy (excl rest of the world)"
+    ]);
+
+    const SHORT_LABELS = {
+      AFA0100: "Gold & SDR",
+      AFA0200: "Currency & Deposits",
+      AFA0300: "Debt Securities",
+      AFA0400: "Loans",
+      AFA0500: "Equity & Fund Shares",
+      AFA0600: "Insurance & Pensions",
+      AFA0700: "Derivatives",
+      AFA0800: "Other Receivables",
+      AN10000: "Produced Non-Fin.",
+      AN20000: "Non-Produced Non-Fin."
+    };
+
+    const fmt = (n) => {
+      if (n === null || n === undefined || Number.isNaN(n)) return "—";
+      const abs = Math.abs(n);
+      const sign = n < 0 ? "-" : "";
+      if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}T`;
+      if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}B`;
+      return `${sign}$${abs.toLocaleString("en-US", { maximumFractionDigits: 0 })}M`;
+    };
+
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+      const rows = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        // Basic RFC4180-safe split handling quoted commas
+        const cols = [];
+        let cur = "", inQuotes = false;
+        for (let ch of lines[i]) {
+          if (ch === '"') inQuotes = !inQuotes;
+          else if (ch === ',' && !inQuotes) { cols.push(cur); cur = ""; }
+          else cur += ch;
+        }
+        cols.push(cur);
+        if (cols.length < headers.length) continue;
+
+        const obj = {};
+        headers.forEach((h, idx) => obj[h] = (cols[idx] || "").trim().replace(/^"|"$/g, ""));
+        const num = parseFloat(obj.Values);
+        obj.Values = Number.isFinite(num) ? num : 0;
+        rows.push(obj);
+      }
+      return rows;
+    }
+
+    function populateFilters() {
+      const sectors = [...new Set(dataset.map(r => r.Inst_sector))];
+      const periods = [...new Set(dataset.map(r => r.Period))].sort();
+
+      const sectorSel = document.getElementById("sectorSelect");
+      const prevSector = sectorSel.value;
+      sectorSel.innerHTML = sectors.map(s => `<option value="${s}">${s}</option>`).join("");
+      sectorSel.value = sectors.includes(prevSector)
+        ? prevSector
+        : (sectors.includes("Total all sectors") ? "Total all sectors" : sectors[0]);
+
+      const periodSel = document.getElementById("periodSelect");
+      const prevPeriod = periodSel.value;
+      periodSel.innerHTML = periods.map(p => `<option value="${p}">${p}</option>`).join("");
+      periodSel.value = periods.includes(prevPeriod) ? prevPeriod : periods[periods.length - 1];
+    }
+
+    function getVal(sector, period, code) {
+      const row = dataset.find(r => r.Inst_sector === sector && r.Period === period && r.Asset_liability_code === code);
+      return row ? row.Values : 0;
+    }
+
+    function updateDashboard() {
+      const sector = document.getElementById("sectorSelect").value;
+      const period = document.getElementById("periodSelect").value;
+      const periods = [...new Set(dataset.map(r => r.Period))].sort();
+      const prevIdx = periods.indexOf(period) - 1;
+      const prevPeriod = prevIdx >= 0 ? periods[prevIdx] : null;
+
+      // KPIs
+      const assets = getVal(sector, period, "A000000");
+      const finAssets = getVal(sector, period, "AFA0000");
+      const nonFin = getVal(sector, period, "AN00000");
+      const liab = getVal(sector, period, "AFL0000");
+      const netWorth = getVal(sector, period, "B900000");
+
+      document.getElementById("kpiAssets").textContent = fmt(assets);
+      document.getElementById("kpiFinAssets").textContent = fmt(finAssets);
+      document.getElementById("kpiNonFin").textContent = fmt(nonFin);
+      document.getElementById("kpiLiab").textContent = fmt(liab);
+      document.getElementById("kpiNetWorth").textContent = fmt(netWorth);
+
+      if (prevPeriod && getVal(sector, prevPeriod, "A000000") > 0) {
+        const prevA = getVal(sector, prevPeriod, "A000000");
+        const yoy = ((assets - prevA) / Math.abs(prevA)) * 100;
+        document.getElementById("kpiAssetsSub").innerHTML =
+          `<span class="${yoy >= 0 ? 'delta-pos' : 'delta-neg'}">${yoy >= 0 ? '▲' : '▼'} ${Math.abs(yoy).toFixed(1)}%</span> vs ${prevPeriod}`;
+      } else {
+        document.getElementById("kpiAssetsSub").textContent = `Period ${period}`;
+      }
+
+      const finPct = assets ? ((finAssets / assets) * 100).toFixed(1) : "0.0";
+      const nonFinPct = assets ? ((nonFin / assets) * 100).toFixed(1) : "0.0";
+      const debtPct = assets ? ((liab / assets) * 100).toFixed(1) : "0.0";
+
+      document.getElementById("kpiFinAssetsSub").textContent = `${finPct}% of total assets`;
+      document.getElementById("kpiNonFinSub").textContent = `${nonFinPct}% of total assets`;
+      document.getElementById("kpiLiabSub").textContent = `${debtPct}% debt-to-assets ratio`;
+      document.getElementById("kpiNetWorthSub").textContent = assets ? `Equity buffer: ${((netWorth / assets) * 100).toFixed(1)}%` : "Closing net worth";
+
+      document.getElementById("statFinPct").textContent = `${finPct}%`;
+      document.getElementById("statNonFinPct").textContent = `${nonFinPct}%`;
+      document.getElementById("statDebtPct").textContent = `${debtPct}%`;
+      document.getElementById("donutSubtitle").textContent = `${sector} • ${period}`;
+      document.getElementById("trendSubtitle").textContent = `${sector} (${periods[0]} – ${periods[periods.length - 1]})`;
+
+      renderTrendChart(sector, periods);
+      renderCompositionChart(finAssets, nonFin, liab);
+      renderAssetBreakdownChart(sector, period);
+      renderSectorCompareChart(period);
+      renderTable();
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) charts[id].destroy();
+    }
+
+    function renderTrendChart(sector, periods) {
+      destroyChart("trend");
+      const ctx = document.getElementById("trendChart").getContext("2d");
+      const aData = periods.map(p => getVal(sector, p, "A000000"));
+      const lData = periods.map(p => getVal(sector, p, "AFL0000"));
+      const nData = periods.map(p => getVal(sector, p, "B900000"));
+
+      charts.trend = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: periods,
+          datasets: [
+            {
+              label: "Total Assets",
+              data: aData,
+              borderColor: "#22d3ee",
+              backgroundColor: "rgba(34, 211, 238, 0.12)",
+              fill: true,
+              tension: 0.35,
+              pointRadius: 3
+            },
+            {
+              label: "Financial Liabilities",
+              data: lData,
+              borderColor: "#f43f5e",
+              backgroundColor: "transparent",
+              borderDash: [5, 4],
+              tension: 0.35,
+              pointRadius: 2
+            },
+            {
+              label: "Net Worth",
+              data: nData,
+              borderColor: "#10b981",
+              backgroundColor: "transparent",
+              tension: 0.35,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.parsed.y)}` } }
+          },
+          scales: {
+            x: { ticks: { color: "#64748b" }, grid: { color: "rgba(255,255,255,0.04)" } },
+            y: { ticks: { color: "#64748b", callback: v => fmt(v) }, grid: { color: "rgba(255,255,255,0.05)" } }
+          }
+        }
+      });
+    }
+
+    function renderCompositionChart(finAssets, nonFin, liab) {
+      destroyChart("comp");
+      const ctx = document.getElementById("compositionChart").getContext("2d");
+      charts.comp = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: ["Financial Assets", "Non-Financial Assets", "Financial Liabilities"],
+          datasets: [{
+            data: [Math.max(0, finAssets), Math.max(0, nonFin), Math.max(0, liab)],
+            backgroundColor: ["#8b5cf6", "#f59e0b", "#f43f5e"],
+            borderColor: "#0f172a",
+            borderWidth: 4,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: {
+            legend: { display: false }, // Clean legendless donut
+            tooltip: { callbacks: { label: c => `${c.label}: ${fmt(c.parsed)}` } }
+          }
+        }
+      });
+    }
+
+    function renderAssetBreakdownChart(sector, period) {
+      destroyChart("breakdown");
+      const ctx = document.getElementById("assetBreakdownChart").getContext("2d");
+      const codes = Object.keys(SHORT_LABELS);
+      const items = codes
+        .map(c => ({ label: SHORT_LABELS[c], val: getVal(sector, period, c) }))
+        .filter(i => i.val !== 0)
+        .sort((a, b) => b.val - a.val);
+
+      charts.breakdown = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: items.map(i => i.label),
+          datasets: [{
+            label: "Value",
+            data: items.map(i => i.val),
+            backgroundColor: items.map((_, i) => i % 2 === 0 ? "#22d3ee" : "#8b5cf6"),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => fmt(c.parsed.x) } }
+          },
+          scales: {
+            x: { ticks: { color: "#64748b", callback: v => fmt(v) }, grid: { color: "rgba(255,255,255,0.05)" } },
+            y: { ticks: { color: "#cbd5e1" }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderSectorCompareChart(period) {
+      destroyChart("sectors");
+      const ctx = document.getElementById("sectorCompareChart").getContext("2d");
+      const ranked = dataset
+        .filter(r => r.Period === period && r.Asset_liability_code === "A000000" && !EXCLUDED_SECTORS.has(r.Inst_sector))
+        .sort((a, b) => b.Values - a.Values)
+        .slice(0, 8);
+
+      charts.sectors = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ranked.map(r => r.Inst_sector.length > 22 ? r.Inst_sector.slice(0, 22) + "…" : r.Inst_sector),
+          datasets: [{
+            label: "Total Assets",
+            data: ranked.map(r => r.Values),
+            backgroundColor: "#10b981",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => fmt(c.parsed.x) } }
+          },
+          scales: {
+            x: { ticks: { color: "#64748b", callback: v => fmt(v) }, grid: { color: "rgba(255,255,255,0.05)" } },
+            y: { ticks: { color: "#cbd5e1" }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const sector = document.getElementById("sectorSelect").value;
+      const period = document.getElementById("periodSelect").value;
+      const q = document.getElementById("tableSearch").value.trim().toLowerCase();
+
+      const rows = dataset.filter(r => {
+        if (r.Inst_sector !== sector || r.Period !== period) return false;
+        if (!q) return true;
+        return r.Asset_liability_code.toLowerCase().includes(q) || r.Descriptor.toLowerCase().includes(q);
+      });
+
+      document.getElementById("tableCount").textContent = `Showing ${rows.length} line item(s) for ${sector} (${period})`;
+      document.getElementById("tableBody").innerHTML = rows.map(r => `
+        <tr>
+          <td><span class="code-pill">${r.Asset_liability_code}</span></td>
+          <td>${r.Descriptor}</td>
+          <td>${r.Period}</td>
+          <td>${r.Inst_sector}</td>
+          <td class="num">${r.Values.toLocaleString("en-US")}</td>
+        </tr>
+      `).join("");
+    }
+
+    // Events
+    document.getElementById("sectorSelect").addEventListener("change", updateDashboard);
+    document.getElementById("periodSelect").addEventListener("change", updateDashboard);
+    document.getElementById("tableSearch").addEventListener("input", renderTable);
+
+    document.getElementById("csvUpload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const parsed = parseCSV(ev.target.result);
+        if (parsed.length > 0) {
+          dataset = parsed;
+          document.getElementById("dataStatus").textContent = `Loaded Full CSV • ${parsed.length.toLocaleString()} Rows`;
+          populateFilters();
+          updateDashboard();
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Init
+    populateFilters();
+    updateDashboard();
+  </script>
+</body>
+</html>
